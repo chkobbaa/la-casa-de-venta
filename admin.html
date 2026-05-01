@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration - La Casa de Venta</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div id="toast"></div>
+    <header>
+        <a href="index.html" class="logo">
+            <img src="https://scontent.ftun10-1.fna.fbcdn.net/v/t39.30808-1/591718633_1347285890691535_7062931915277301299_n.jpg?stp=cp0_dst-jpg_s40x40_tt6&_nc_cat=110&ccb=1-7&_nc_sid=2d3e12&_nc_ohc=gF5Pb0xwSOkQ7kNvwHsAQkQ&_nc_oc=AdqGWjmzNO7YgbW6Z9hPquCXg2UCGww-WyhvxwZYwLpmAeTGeYzXZ1C2XhS2EidETrY&_nc_zt=24&_nc_ht=scontent.ftun10-1.fna&_nc_gid=xgTHxqEFeOKqvvRw0D0rAg&_nc_ss=7b2a8&oh=00_Af4uwI1AzSwXuo0lrKgMS195klT7VTvRc3-FFmKe0IS0cQ&oe=69FA56D6" alt="La Casa de Venta Logo">
+            La Casa de Venta
+        </a>
+        <nav class="nav-links">
+            <a href="index.html">Retour au site</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- Auth Section -->
+        <div class="admin-container" id="login-section">
+            <h2>Connexion Admin</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" required>
+                </div>
+                <div class="form-group">
+                    <label>Mot de passe</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn" id="login-btn">Se connecter</button>
+                </div>
+                <p id="login-error" style="color:red; margin-top:10px; display:none;"></p>
+            </form>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="admin-container hidden" id="dashboard-section" style="max-width: 900px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                <h2>Tableau de Bord</h2>
+                <button id="logout-btn" class="btn btn-secondary">Déconnexion</button>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('add')" id="tab-btn-add">Ajouter/Modifier</button>
+                <button class="tab-btn" onclick="switchTab('manage')" id="tab-btn-manage">Gérer les annonces</button>
+                <button class="tab-btn" onclick="switchTab('messages')" id="tab-btn-messages">Messages reçus</button>
+            </div>
+
+            <!-- Tab: Add/Edit Post -->
+            <div id="tab-add" class="tab-content">
+                <h3 id="form-title" style="margin-bottom:1rem; color:var(--text-muted)">Nouvelle annonce</h3>
+                <form id="add-post-form">
+                    <input type="hidden" id="edit-post-id" name="id">
+                    <div class="form-group">
+                        <label for="content">Description générale</label>
+                        <textarea id="content" name="content" rows="4" required placeholder="Ex: 🏡 Maison S+2 à louer..."></textarea>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+                        <div class="form-group">
+                            <label for="price">Prix</label>
+                            <input type="text" id="price" name="price" placeholder="Ex: 1500 TND / mois">
+                        </div>
+                        <div class="form-group">
+                            <label for="rooms">Pièces / Type</label>
+                            <input type="text" id="rooms" name="rooms" placeholder="Ex: S+2">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="surface">Superficie</label>
+                        <input type="text" id="surface" name="surface" placeholder="Ex: 120 m²">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="location">Localisation (Adresse ou Google Maps Iframe)</label>
+                        <input type="text" id="location" name="location" placeholder="Ex: Nabeul, Tunisie">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="number">Numéro de contact</label>
+                        <input type="text" id="number" name="number" value="+216 22 261 800" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="images">Images (laissez vide pour garder les anciennes lors d'une modif)</label>
+                        <input type="file" id="images" name="images[]" multiple accept="image/*">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="videos">Vidéos (laissez vide pour garder les anciennes)</label>
+                        <input type="file" id="videos" name="videos[]" multiple accept="video/*">
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary hidden" id="cancel-edit-btn" onclick="cancelEdit()">Annuler Modif</button>
+                        <button type="submit" id="submit-btn" class="btn">Publier l'annonce</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tab: Manage Posts -->
+            <div id="tab-manage" class="tab-content hidden">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Prix</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manage-posts-table">
+                            <tr><td colspan="4">Chargement...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab: Messages -->
+            <div id="tab-messages" class="tab-content hidden">
+                <div id="messages-list" style="display:flex; flex-direction:column; gap:15px;">
+                    Chargement...
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="assets/js/supabase-config.js"></script>
+    <script src="assets/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Importation des données</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+    <div class="container" style="max-width: 600px; margin-top: 5rem; text-align: center;">
+        <h2>Outil d'importation des anciennes annonces</h2>
+        <p style="margin: 1rem 0; color: var(--text-muted);">
+            Sélectionnez votre fichier <code>posts.1777634377.csv</code> depuis votre ordinateur.
+            <br><br>
+            <strong>Attention:</strong> Le fichier CSV ne contient pas directement les fichiers images/vidéos (il contient uniquement des liens Facebook). Les annonces seront importées sous forme de texte, et vous pourrez ajouter les images manuellement via le tableau de bord Admin plus tard.
+        </p>
+        <input type="file" id="csv-file" accept=".csv" style="display:block; margin: 0 auto 1rem auto; padding: 10px;">
+        <button id="import-btn" class="btn" style="font-size: 1.2rem; padding: 10px 20px;">Démarrer l'importation</button>
+        <div id="status" style="margin-top: 2rem; font-weight: bold;"></div>
+    </div>
+
+    <script src="assets/js/supabase-config.js"></script>
+    <script>
+        document.getElementById('import-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('import-btn');
+            const status = document.getElementById('status');
+            
+            btn.disabled = true;
+            status.innerHTML = 'Lecture du fichier CSV...';
+            status.style.color = 'var(--primary-color)';
+
+            const fileInput = document.getElementById('csv-file');
+            if (fileInput.files.length === 0) {
+                status.innerHTML = '❌ Veuillez d\'abord sélectionner le fichier CSV.';
+                status.style.color = '#ef4444';
+                btn.disabled = false;
+                return;
+            }
+
+            try {
+                const file = fileInput.files[0];
+                
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: async function(results) {
+                        const postsData = results.data;
+                        status.innerHTML = `Fichier lu avec succès (${postsData.length} annonces trouvées).<br>Importation dans Supabase...`;
+
+                        let successCount = 0;
+
+                        for (const post of postsData) {
+                            const content = post['Content'] || '';
+                            if (content.trim() === '') continue; // Skip empty posts
+
+                            // Try to extract some details using Regex
+                            let priceMatch = content.match(/Prix\s*:\s*(.*?)(?=\n|$)/i) || content.match(/Loyer\s*:\s*(.*?)(?=\n|$)/i);
+                            let price = priceMatch ? priceMatch[1].trim() : null;
+
+                            let roomMatch = content.match(/(S\+\d)/i);
+                            let rooms = roomMatch ? roomMatch[1].trim() : null;
+
+                            let surfaceMatch = content.match(/(\d+\s*m²)/i);
+                            let surface = surfaceMatch ? surfaceMatch[1].trim() : null;
+
+                            // Parse date
+                            let createdAt = new Date().toISOString();
+                            if (post['Posted At']) {
+                                const d = new Date(post['Posted At']);
+                                if (!isNaN(d)) createdAt = d.toISOString();
+                            }
+
+                            const newPost = {
+                                content: content,
+                                price: price,
+                                rooms: rooms,
+                                surface: surface,
+                                location: 'Nabeul / Hammamet', // Defaulting as a lot are from there
+                                number: '+216 22 261 800',
+                                created_at: createdAt,
+                                images: [],
+                                videos: []
+                            };
+
+                            const { error } = await supabaseClient.from('houses').insert([newPost]);
+                            
+                            if (error) {
+                                console.error("Error inserting post:", error);
+                            } else {
+                                successCount++;
+                            }
+                        }
+
+                        status.innerHTML = `✅ Importation terminée ! ${successCount} annonces ont été importées avec succès.`;
+                        status.style.color = '#10b981';
+                        btn.disabled = false;
+                    },
+                    error: function(error) {
+                        status.innerHTML = '❌ Erreur de parsing CSV: ' + error.message;
+                        status.style.color = '#ef4444';
+                        btn.disabled = false;
+                    }
+                });
+
+            } catch (error) {
+                status.innerHTML = '❌ Erreur: ' + error.message;
+                status.style.color = '#ef4444';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
