@@ -79,8 +79,24 @@
                     </div>
                     
                     <div class="form-group">
-                        <label for="location">Localisation (Adresse ou Google Maps Iframe)</label>
+                        <label for="location">Ville / Quartier</label>
                         <input type="text" id="location" name="location" placeholder="Ex: Nabeul, Tunisie">
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+                        <div class="form-group">
+                            <label for="coords_lat">Latitude Google Maps</label>
+                            <input type="text" id="coords_lat" name="coords_lat" placeholder="Ex: 36.456">
+                        </div>
+                        <div class="form-group">
+                            <label for="coords_lng">Longitude Google Maps</label>
+                            <input type="text" id="coords_lng" name="coords_lng" placeholder="Ex: 10.733">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location_embed">Iframe Google Maps (Optionnel)</label>
+                        <textarea id="location_embed" name="location_embed" rows="2" placeholder="Collez l'iframe ici si vous n'avez pas les coordonnées"></textarea>
                     </div>
 
                     <div class="form-group">

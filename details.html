@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détails de la Propriété | La Casa de Venta</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="icon" type="image/x-icon" href="casalogo.jpg">
+    <style>
+        .details-container {
+            padding-top: 4rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .details-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 3rem;
+        }
+        .gallery {
+            margin-bottom: 2rem;
+        }
+        .main-image {
+            width: 100%;
+            height: 500px;
+            object-fit: cover;
+            border-radius: var(--radius);
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+        }
+        .thumbnails {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+        }
+        .thumbnails img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: var(--transition);
+        }
+        .thumbnails img:hover, .thumbnails img.active {
+            border-color: var(--primary-color);
+        }
+        .info-card {
+            background-color: var(--surface-color);
+            padding: 2rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            position: sticky;
+            top: 100px;
+        }
+        .price-tag {
+            font-size: 2rem;
+            color: var(--primary-color);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            font-family: 'Cinzel', serif;
+        }
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem 0;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .feature-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .feature-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+        .feature-value {
+            font-weight: 600;
+        }
+        @media (max-width: 992px) {
+            .details-layout {
+                grid-template-columns: 1fr;
+            }
+            .main-image {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="toast"></div>
+    <header>
+        <a href="index.html" class="logo">
+            <img src="https://scontent.ftun10-1.fna.fbcdn.net/v/t39.30808-1/591718633_1347285890691535_7062931915277301299_n.jpg?stp=cp0_dst-jpg_s40x40_tt6&_nc_cat=110&ccb=1-7&_nc_sid=2d3e12&_nc_ohc=gF5Pb0xwSOkQ7kNvwHsAQkQ&_nc_oc=AdqGWjmzNO7YgbW6Z9hPquCXg2UCGww-WyhvxwZYwLpmAeTGeYzXZ1C2XhS2EidETrY&_nc_zt=24&_nc_ht=scontent.ftun10-1.fna&_nc_gid=xgTHxqEFeOKqvvRw0D0rAg&_nc_ss=7b2a8&oh=00_Af4uwI1AzSwXuo0lrKgMS195klT7VTvRc3-FFmKe0IS0cQ&oe=69FA56D6" alt="Logo">
+            La Casa de Venta
+        </a>
+        <nav class="nav-links">
+            <a href="index.html">Accueil</a>
+            <button id="theme-toggle" class="theme-toggle">
+                <svg class="sun-icon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="4.22" x2="19.78" y2="5.64"></line></svg>
+                <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+        </nav>
+    </header>
+
+    <main class="container details-container">
+        <div id="loader" class="loader"></div>
+        <div id="property-details" class="hidden">
+            <!-- Content dynamic -->
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="logo">
+                    <img src="https://scontent.ftun10-1.fna.fbcdn.net/v/t39.30808-1/591718633_1347285890691535_7062931915277301299_n.jpg?stp=cp0_dst-jpg_s40x40_tt6&_nc_cat=110&ccb=1-7&_nc_sid=2d3e12&_nc_ohc=gF5Pb0xwSOkQ7kNvwHsAQkQ&_nc_oc=AdqGWjmzNO7YgbW6Z9hPquCXg2UCGww-WyhvxwZYwLpmAeTGeYzXZ1C2XhS2EidETrY&_nc_zt=24&_nc_ht=scontent.ftun10-1.fna&_nc_gid=xgTHxqEFeOKqvvRw0D0rAg&_nc_ss=7b2a8&oh=00_Af4uwI1AzSwXuo0lrKgMS195klT7VTvRc3-FFmKe0IS0cQ&oe=69FA56D6" alt="Logo">
+                    La Casa de Venta
+                </a>
+                <p>Votre partenaire de confiance pour tous vos projets immobiliers en Tunisie. Expertise, transparence et accompagnement personnalisé.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="index.html">Accueil</a></li>
+                    <li><a href="index.html#proprietes">Propriétés</a></li>
+                    <li><a href="admin.html">Espace Admin</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Contact</h4>
+                <ul>
+                    <li><a href="tel:+21622261800">+216 22 261 800</a></li>
+                    <li><a href="mailto:contact@lacasadeventa.tn">contact@lacasadeventa.tn</a></li>
+                    <li><a href="#">Nabeul, Tunisie</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Suivez-nous</h4>
+                <div class="social-links">
+                    <a href="https://facebook.com" target="_blank">Facebook</a>
+                    <a href="https://instagram.com" target="_blank">Instagram</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 La Casa de Venta. Tous droits réservés.</p>
+            <p>Développé avec excellence.</p>
+        </div>
+    </footer>
+
+    <script src="assets/js/supabase-config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            const urlParams = new URLSearchParams(window.location.search);
+            const propertyId = urlParams.get('id');
+
+            if (!propertyId) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            fetchPropertyDetails(propertyId);
+        });
+
+        async function fetchPropertyDetails(id) {
+            const container = document.getElementById('property-details');
+            const loader = document.getElementById('loader');
+
+            try {
+                const { data: property, error } = await supabaseClient
+                    .from('houses')
+                    .select('*')
+                    .eq('id', id)
+                    .single();
+
+                if (error) throw error;
+
+                renderProperty(property);
+                loader.classList.add('hidden');
+                container.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = `<p style="text-align:center; color:red;">Propriété non trouvée.</p>`;
+                loader.classList.add('hidden');
+                container.classList.remove('hidden');
+            }
+        }
+
+        function renderProperty(p) {
+            const container = document.getElementById('property-details');
+            
+            let galleryHtml = '';
+            if (p.images && p.images.length > 0) {
+                galleryHtml = `
+                    <div class="gallery reveal">
+                        <img src="${p.images[0]}" class="main-image" id="main-view">
+                        <div class="thumbnails">
+                            ${p.images.map((img, i) => `<img src="${img}" onclick="document.getElementById('main-view').src='${img}'">`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Google Maps Embed from Coords
+            let mapHtml = '';
+            if (p.coords_lat && p.coords_lng) {
+                const simpleMapUrl = `https://maps.google.com/maps?q=${p.coords_lat},${p.coords_lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+                const externalMapUrl = `https://www.google.com/maps/search/?api=1&query=${p.coords_lat},${p.coords_lng}`;
+                
+                mapHtml = `<div class="gmap-embed reveal" style="margin-top: 3rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                        <h3 style="font-family:'Cinzel', serif;">Emplacement Exact</h3>
+                        <a href="${externalMapUrl}" target="_blank" class="btn btn-sm btn-secondary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                            Ouvrir dans Maps
+                        </a>
+                    </div>
+                    <iframe width="100%" height="400" frameborder="0" style="border:1px solid var(--border-color); border-radius:var(--radius);" src="${simpleMapUrl}" allowfullscreen></iframe>
+                </div>`;
+            } else if (p.location_embed) {
+                mapHtml = `<div class="gmap-embed reveal" style="margin-top: 3rem;">
+                    <h3 style="margin-bottom: 1rem; font-family:'Cinzel', serif;">Localisation</h3>
+                    <div style="border:1px solid var(--border-color); border-radius:var(--radius); overflow:hidden;">
+                        ${p.location_embed}
+                    </div>
+                </div>`;
+            }
+
+            container.innerHTML = `
+                <div class="details-layout">
+                    <div class="reveal">
+                        <h1 style="margin-bottom: 1rem; color: var(--primary-color);">${p.location || 'Détails de la Propriété'}</h1>
+                        ${galleryHtml}
+                        <div class="feature-list">
+                            <div class="feature-item">
+                                <span class="feature-label">Pièces</span>
+                                <span class="feature-value">${p.rooms || 'N/A'}</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-label">Superficie</span>
+                                <span class="feature-value">${p.surface || 'N/A'}</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-label">Ville</span>
+                                <span class="feature-value">${p.location || 'N/A'}</span>
+                            </div>
+                        </div>
+                        <h3 style="margin: 2rem 0 1rem; font-family:'Cinzel', serif;">Description</h3>
+                        <div style="white-space: pre-wrap; line-height: 1.8; color: var(--text-color); font-size: 1.05rem;">${p.content}</div>
+                        
+                        ${mapHtml}
+                    </div>
+
+                    <div class="reveal" style="transition-delay: 0.2s;">
+                        <div class="info-card">
+                            <div class="price-tag">${p.price || 'Prix sur demande'}</div>
+                            <h4 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Contactez l'agence</h4>
+                            <form id="details-contact-form" onsubmit="sendFormMessage(event, '${p.id}')">
+                                <div class="form-group">
+                                    <label>Nom complet</label>
+                                    <input type="text" id="c-name" placeholder="Votre nom" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Téléphone / Email</label>
+                                    <input type="text" id="c-phone" placeholder="Comment vous joindre" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Message</label>
+                                    <textarea id="c-msg" rows="4">Bonjour, je suis intéressé par l'annonce : ${p.location}. Merci de me recontacter.</textarea>
+                                </div>
+                                <button type="submit" id="c-btn" class="btn" style="width:100%; justify-content:center; font-size: 1.1rem; padding: 12px;">Envoyer ma demande</button>
+                            </form>
+                            <a href="https://wa.me/${(p.number || '21622261800').replace(/\s+/g, '').replace('+', '')}" target="_blank" class="whatsapp-btn" style="margin-top: 1rem; width:100%; justify-content:center; margin-left:0; padding: 12px;">
+                                Discuter sur WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Trigger reveal animations
+            setTimeout(() => {
+                document.querySelectorAll('.reveal').forEach(el => el.classList.add('active'));
+            }, 100);
+        }
+
+        async function sendFormMessage(e, postId) {
+            e.preventDefault();
+            const btn = document.getElementById('c-btn');
+            btn.disabled = true;
+            btn.textContent = 'Envoi...';
+
+            const { error } = await supabaseClient.from('messages').insert([{
+                post_id: postId,
+                name: document.getElementById('c-name').value,
+                contact_info: document.getElementById('c-phone').value,
+                message: document.getElementById('c-msg').value,
+                subject: 'Demande via page détails'
+            }]);
+
+            btn.disabled = false;
+            btn.textContent = 'Envoyer la demande';
+
+            if (error) {
+                alert('Erreur: ' + error.message);
+            } else {
+                alert('Message envoyé !');
+                document.getElementById('details-contact-form').reset();
+            }
+        }
+
+        function initTheme() {
+            const toggle = document.getElementById('theme-toggle');
+            const sun = toggle.querySelector('.sun-icon');
+            const moon = toggle.querySelector('.moon-icon');
+            
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateIcons(savedTheme);
+
+            toggle.addEventListener('click', () => {
+                const current = document.documentElement.getAttribute('data-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('theme', next);
+                updateIcons(next);
+            });
+
+            function updateIcons(theme) {
+                if (theme === 'light') {
+                    sun.classList.add('hidden');
+                    moon.classList.remove('hidden');
+                } else {
+                    sun.classList.remove('hidden');
+                    moon.classList.add('hidden');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

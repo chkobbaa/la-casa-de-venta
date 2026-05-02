@@ -1,7 +1,6 @@
 let currentPosts = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Check Auth State on load
     const { data: { session } } = await supabaseClient.auth.getSession();
     
     if (session) {
@@ -10,7 +9,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         showLoginSection();
     }
 
-    // Login Form Handler
     document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('login-email').value;
@@ -29,43 +27,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.disabled = false;
 
         if (error) {
-            let errorMsg = error.message;
-            if (errorMsg.includes('Invalid login credentials')) {
-                errorMsg = 'Email ou mot de passe incorrect.';
-            } else if (errorMsg.includes('Email not confirmed')) {
-                errorMsg = 'Veuillez confirmer votre adresse email.';
-            }
-            err.textContent = errorMsg;
+            err.textContent = error.message;
             err.style.display = 'block';
         } else {
             showDashboardSection();
         }
     });
 
-    // Logout Handler
     document.getElementById('logout-btn').addEventListener('click', async () => {
         await supabaseClient.auth.signOut();
         showLoginSection();
     });
 
-    // Post Form Handler
     document.getElementById('add-post-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const form = e.target;
         const btn = document.getElementById('submit-btn');
         btn.disabled = true;
-        btn.textContent = 'Enregistrement en cours...';
+        btn.textContent = 'Enregistrement...';
 
         try {
             const formData = new FormData(form);
-            const id = formData.get('id'); // Will be empty for new post
+            const id = formData.get('id');
             
-            const content = formData.get('content');
-            const price = formData.get('price');
-            const rooms = formData.get('rooms');
-            const surface = formData.get('surface');
-            const location = formData.get('location');
-            const number = formData.get('number');
+            const postData = {
+                content: formData.get('content'),
+                price: formData.get('price'),
+                rooms: formData.get('rooms'),
+                surface: formData.get('surface'),
+                location: formData.get('location'),
+                coords_lat: formData.get('coords_lat') ? parseFloat(formData.get('coords_lat')) : null,
+                coords_lng: formData.get('coords_lng') ? parseFloat(formData.get('coords_lng')) : null,
+                location_embed: formData.get('location_embed'),
+                number: formData.get('number')
+            };
             
             const imageFiles = formData.getAll('images[]');
             const videoFiles = formData.getAll('videos[]');
@@ -73,67 +68,45 @@ document.addEventListener('DOMContentLoaded', async () => {
             let imageUrls = [];
             let videoUrls = [];
 
-            // Upload Images
+            // Upload to 'property-assets' bucket
             for (let file of imageFiles) {
                 if (file.size > 0) {
-                    const ext = file.name.split('.').pop();
-                    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
-                    const { data, error } = await supabaseClient.storage.from('properties-media').upload(`images/${fileName}`, file);
+                    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}`;
+                    const { data, error } = await supabaseClient.storage.from('property-assets').upload(`images/${fileName}`, file);
                     if (error) throw error;
-                    
-                    const { data: { publicUrl } } = supabaseClient.storage.from('properties-media').getPublicUrl(`images/${fileName}`);
+                    const { data: { publicUrl } } = supabaseClient.storage.from('property-assets').getPublicUrl(`images/${fileName}`);
                     imageUrls.push(publicUrl);
                 }
             }
 
-            // Upload Videos
             for (let file of videoFiles) {
                 if (file.size > 0) {
-                    const ext = file.name.split('.').pop();
-                    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
-                    const { data, error } = await supabaseClient.storage.from('properties-media').upload(`videos/${fileName}`, file);
+                    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}`;
+                    const { data, error } = await supabaseClient.storage.from('property-assets').upload(`videos/${fileName}`, file);
                     if (error) throw error;
-                    
-                    const { data: { publicUrl } } = supabaseClient.storage.from('properties-media').getPublicUrl(`videos/${fileName}`);
+                    const { data: { publicUrl } } = supabaseClient.storage.from('property-assets').getPublicUrl(`videos/${fileName}`);
                     videoUrls.push(publicUrl);
                 }
             }
 
-            const postData = {
-                content, price, rooms, surface, location, number
-            };
-
             if (id) {
-                // UPDATE existing post
                 if (imageUrls.length > 0) postData.images = imageUrls;
                 if (videoUrls.length > 0) postData.videos = videoUrls;
                 
-                const { error: dbError } = await supabaseClient
-                    .from('houses')
-                    .update(postData)
-                    .eq('id', id);
-
-                if (dbError) throw dbError;
-                showToast('Annonce modifiée avec succès!');
+                const { error } = await supabaseClient.from('houses').update(postData).eq('id', id);
+                if (error) throw error;
+                showToast('Annonce modifiée!');
                 cancelEdit();
-                loadManagePosts();
-                switchTab('manage');
             } else {
-                // INSERT new post
                 postData.images = imageUrls;
                 postData.videos = videoUrls;
-                
-                const { error: dbError } = await supabaseClient
-                    .from('houses')
-                    .insert([postData]);
-
-                if (dbError) throw dbError;
-                showToast('Nouvelle annonce publiée!');
+                const { error } = await supabaseClient.from('houses').insert([postData]);
+                if (error) throw error;
+                showToast('Annonce publiée!');
                 form.reset();
             }
-
+            loadManagePosts();
         } catch (error) {
-            console.error(error);
             showToast('Erreur: ' + error.message, true);
         } finally {
             btn.disabled = false;
@@ -150,16 +123,13 @@ function showLoginSection() {
 function showDashboardSection() {
     document.getElementById('login-section').classList.add('hidden');
     document.getElementById('dashboard-section').classList.remove('hidden');
-    switchTab('add');
 }
 
 window.switchTab = function(tabName) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    
     document.getElementById(`tab-${tabName}`).classList.remove('hidden');
     document.getElementById(`tab-btn-${tabName}`).classList.add('active');
-
     if (tabName === 'manage') loadManagePosts();
     if (tabName === 'messages') loadMessages();
 }
@@ -167,33 +137,19 @@ window.switchTab = function(tabName) {
 async function loadManagePosts() {
     const tbody = document.getElementById('manage-posts-table');
     tbody.innerHTML = '<tr><td colspan="4">Chargement...</td></tr>';
-    
     const { data, error } = await supabaseClient.from('houses').select('*').order('created_at', {ascending: false});
-    if (error) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:red">Erreur: ${error.message}</td></tr>`;
-        return;
-    }
-    
+    if (error) return;
     currentPosts = data;
-    
-    if(data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4">Aucune annonce trouvée.</td></tr>';
-        return;
-    }
-
     tbody.innerHTML = '';
     data.forEach(post => {
-        const date = new Date(post.created_at).toLocaleDateString('fr-FR');
-        const desc = post.content ? post.content.substring(0, 50) + '...' : 'Sans description';
-        
         tbody.innerHTML += `
             <tr>
-                <td>${date}</td>
-                <td>${desc}</td>
+                <td>${new Date(post.created_at).toLocaleDateString()}</td>
+                <td>${post.content.substring(0, 30)}...</td>
                 <td>${post.price || '-'}</td>
                 <td>
                     <button class="btn btn-sm btn-secondary" onclick="editPost('${post.id}')">Editer</button>
-                    <button class="btn btn-sm" style="background:#dc2626; color:#fff" onclick="deletePost('${post.id}')">Supprimer</button>
+                    <button class="btn btn-sm" style="background:red; color:white;" onclick="deletePost('${post.id}')">X</button>
                 </td>
             </tr>
         `;
@@ -201,21 +157,21 @@ async function loadManagePosts() {
 }
 
 window.editPost = function(id) {
-    const post = currentPosts.find(p => p.id === id);
-    if(!post) return;
-    
-    document.getElementById('edit-post-id').value = post.id;
-    document.getElementById('content').value = post.content || '';
-    document.getElementById('price').value = post.price || '';
-    document.getElementById('rooms').value = post.rooms || '';
-    document.getElementById('surface').value = post.surface || '';
-    document.getElementById('location').value = post.location || '';
-    document.getElementById('number').value = post.number || '';
-    
+    const p = currentPosts.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('edit-post-id').value = p.id;
+    document.getElementById('content').value = p.content;
+    document.getElementById('price').value = p.price || '';
+    document.getElementById('rooms').value = p.rooms || '';
+    document.getElementById('surface').value = p.surface || '';
+    document.getElementById('location').value = p.location || '';
+    document.getElementById('coords_lat').value = p.coords_lat || '';
+    document.getElementById('coords_lng').value = p.coords_lng || '';
+    document.getElementById('location_embed').value = p.location_embed || '';
+    document.getElementById('number').value = p.number || '';
     document.getElementById('form-title').textContent = "Modifier l'annonce";
     document.getElementById('submit-btn').textContent = "Modifier l'annonce";
     document.getElementById('cancel-edit-btn').classList.remove('hidden');
-    
     switchTab('add');
 }
 
@@ -228,65 +184,36 @@ window.cancelEdit = function() {
 }
 
 window.deletePost = async function(id) {
-    if(!confirm("Êtes-vous sûr de vouloir supprimer cette annonce ?")) return;
-    
-    const { error } = await supabaseClient.from('houses').delete().eq('id', id);
-    if (error) {
-        showToast('Erreur de suppression: ' + error.message, true);
-    } else {
-        showToast('Annonce supprimée.');
-        loadManagePosts();
-    }
+    if(!confirm("Supprimer?")) return;
+    await supabaseClient.from('houses').delete().eq('id', id);
+    loadManagePosts();
 }
 
 async function loadMessages() {
     const list = document.getElementById('messages-list');
-    list.innerHTML = 'Chargement...';
-    
     const { data, error } = await supabaseClient.from('messages').select('*').order('created_at', {ascending: false});
-    if (error) {
-        list.innerHTML = `<p style="color:red">Erreur: ${error.message}</p>`;
-        return;
-    }
-    
-    if(data.length === 0) {
-        list.innerHTML = 'Aucun message reçu.';
-        return;
-    }
-
+    if (error) return;
     list.innerHTML = '';
     data.forEach(msg => {
-        const date = new Date(msg.created_at).toLocaleString('fr-FR');
         list.innerHTML += `
             <div class="message-card">
-                <div style="display:flex; justify-content:space-between;">
-                    <h4>De: ${msg.name}</h4>
-                    <small style="color:var(--text-muted)">${date}</small>
-                </div>
-                <p><strong>Téléphone/Email:</strong> ${msg.contact_info}</p>
-                <p><strong>Sujet:</strong> ${msg.subject || 'Général'}</p>
-                <p style="margin-top:10px; background:rgba(0,0,0,0.2); padding:10px; border-radius:5px;">${msg.message}</p>
-                <button class="btn btn-sm btn-secondary" style="margin-top:10px;" onclick="deleteMessage('${msg.id}')">Supprimer le message</button>
+                <h4>${msg.name} (${msg.contact_info})</h4>
+                <p>${msg.message}</p>
+                <button class="btn btn-sm btn-secondary" onclick="deleteMessage('${msg.id}')">Supprimer</button>
             </div>
         `;
     });
 }
 
 window.deleteMessage = async function(id) {
-    if(!confirm("Supprimer ce message ?")) return;
-    const { error } = await supabaseClient.from('messages').delete().eq('id', id);
-    if(error) showToast('Erreur: ' + error.message, true);
-    else {
-        showToast('Message supprimé.');
-        loadMessages();
-    }
+    await supabaseClient.from('messages').delete().eq('id', id);
+    loadMessages();
 }
 
 function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
     toast.textContent = message;
-    toast.style.backgroundColor = isError ? '#dc2626' : 'var(--primary-color)';
-    toast.style.color = isError ? '#fff' : '#000';
+    toast.style.backgroundColor = isError ? 'red' : 'gold';
     toast.className = 'show';
-    setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3000);
+    setTimeout(() => { toast.className = ''; }, 3000);
 }
